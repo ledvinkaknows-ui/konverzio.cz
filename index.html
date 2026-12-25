@@ -26,7 +26,7 @@
   --ease:cubic-bezier(.22,.61,.36,1);
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;color-scheme:dark}
 body{
   margin:0;
   background:var(--bg);
@@ -292,6 +292,8 @@ footer{border-top:1px solid var(--line);padding:70px 0 40px}
   -webkit-text-fill-color:transparent;color:transparent;
   filter:drop-shadow(0 1px 0 rgba(0,0,0,.55)) drop-shadow(0 0 .5px rgba(255,255,255,.25));
 }
+/* místo pro spodní dotahy (y, j, čárka), aby je ořez pozadí neuřízl */
+.hero h1,.sec-head h2,.cta-box h2{padding-bottom:.24em;margin-bottom:-.24em}
 /* malé texty: stejná stříbrná, jen zhuštěný přechod, aby nevypadaly tmavší než logo */
 .svc h3,.step h3,.res-card .who,.cf-thanks strong{background-image:var(--chrome-sm);filter:drop-shadow(0 1px 0 rgba(0,0,0,.35))}
 .svc h3,.step h3{line-height:1.2}
@@ -563,7 +565,11 @@ footer{border-top:1px solid var(--line);padding:70px 0 40px}
         <div style="position:relative;z-index:1">
           <h2>Pojďme spolu <em>růst</em></h2>
           <p>Nezávazná konzultace zdarma. Nechte nám na sebe kontakt a ozveme se vám — projdeme vaše cíle a kde je největší potenciál.</p>
-          <form class="contact-form" action="odeslat.php" method="post">
+          <form class="contact-form" action="https://formsubmit.co/info@konverzio.cz" method="post">
+            <input type="hidden" name="_subject" value="Nová poptávka z webu Konverzio">
+            <input type="hidden" name="_template" value="table">
+            <input type="hidden" name="_next" value="https://www.konverzio.cz/?sent=1#kontakt">
+            <input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
             <div class="cf-row">
               <div class="cf-field">
                 <label for="cf-jmeno">Jméno</label>
@@ -710,10 +716,20 @@ footer{border-top:1px solid var(--line);padding:70px 0 40px}
   var ioNum=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){countUp(e.target);ioNum.unobserve(e.target);}});},{threshold:.5});
   nums.forEach(function(el){ if(el._cu) ioNum.observe(el); });
 
-  // kontaktní formulář — poděkování po odeslání
-  if(location.search.indexOf('sent=1')>-1){
-    var cf=document.querySelector('.contact-form');
-    if(cf){ cf.innerHTML='<div class="cf-thanks"><strong>Děkujeme za zprávu!</strong><br>Ozveme se vám co nejdříve.</div>'; }
+  // kontaktní formulář (FormSubmit) — odeslání bez opuštění stránky
+  var cf=document.querySelector('.contact-form');
+  function cfThanks(){ cf.innerHTML='<div class="cf-thanks"><strong>Děkujeme za zprávu!</strong><br>Ozveme se vám co nejdříve.</div>'; }
+  if(cf && location.search.indexOf('sent=1')>-1) cfThanks();
+  else if(cf && window.fetch){
+    cf.addEventListener('submit',function(e){
+      e.preventDefault();
+      var b=cf.querySelector('.cf-submit'), n=cf.querySelector('.cf-note'), t=b.textContent;
+      b.disabled=true; b.textContent='Odesílám…';
+      fetch('https://formsubmit.co/ajax/info@konverzio.cz',{method:'POST',headers:{Accept:'application/json'},body:new FormData(cf)})
+        .then(function(r){return r.json();})
+        .then(function(d){ if(String(d.success)!=='true') throw new Error(d.message||''); cfThanks(); })
+        .catch(function(){ b.disabled=false; b.textContent=t; n.textContent='Odeslání se nepovedlo. Napište nám prosím na info@konverzio.cz.'; });
+    });
   }
 })();
 </script>
